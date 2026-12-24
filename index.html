@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Neon Reflex Arena</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: #070b0a;
+      color: #e6fff5;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      padding: 12px;
+    }
+    .container {
+      width: 100%;
+      max-width: 440px;
+      background: #0d1512;
+      border: 1px solid #10b98144;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 0 35px #10b98118;
+      text-align: center;
+    }
+    h1 {
+      font-size: 1.5rem;
+      letter-spacing: 1px;
+      color: #34d399;
+      text-shadow: 0 0 12px #10b98166;
+      margin-bottom: 4px;
+    }
+    .subtitle { font-size: 0.82rem; color: #9ca3af; margin-bottom: 14px; }
+    .stats-bar {
+      display: flex;
+      justify-content: space-between;
+      background: #070b0a;
+      border: 1px solid #1f2937;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 0.85rem;
+    }
+    .stats-bar span strong { color: #34d399; font-size: 1rem; display: block; }
+    .mode-grid { display: grid; gap: 10px; margin-bottom: 14px; }
+    button {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-primary { background: #10b981; color: #052e16; box-shadow: 0 4px 15px #10b98144; }
+    .btn-secondary { background: #13221d; color: #34d399; border: 1px solid #10b98155; }
+    .btn-danger { background: #2d1215; color: #f87171; border: 1px solid #ef444455; }
+    .btn-ad { background: linear-gradient(90deg, #f59e0b, #fbbf24); color: #1f1400; }
+
+    #arena {
+      position: relative;
+      width: 100%;
+      height: 360px;
+      background: radial-gradient(circle at center, #0f1f1a 0%, #070b0a 100%);
+      border: 1px solid #10b98144;
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      display: none;
+      touch-action: manipulation;
+    }
+    .target {
+      position: absolute;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      transition: transform 0.08s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 0.85rem;
+    }
+    .target.good {
+      background: radial-gradient(circle, #6ee7b7, #10b981);
+      box-shadow: 0 0 20px #10b981;
+      color: #052e16;
+    }
+    .target.trap {
+      background: radial-gradient(circle, #fca5a5, #ef4444);
+      box-shadow: 0 0 20px #ef4444;
+      color: #450a0a;
+    }
+    .reaction-box {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      font-weight: bold;
+      cursor: pointer;
+      padding: 20px;
+    }
+    .hidden { display: none !important; }
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+    .hud strong { color: #34d399; }
+    .result-box {
+      background: #070b0a;
+      border: 1px solid #10b98144;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .result-score { font-size: 2rem; color: #34d399; font-weight: bold; margin: 6px 0; }
+    .ad-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 20px;
+      text-align: center;
+    }
+    .daily-badge {
+      display: inline-block;
+      background: #10b98122;
+      border: 1px solid #10b98166;
+      color: #34d399;
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>NEON REFLEX ARENA</h1>
+    <div class="subtitle">Test your speed. Beat the daily target.</div>
+
+    <div class="stats-bar">
+      <span>Best Aim<strong id="bestAim">0</strong></span>
+      <span>Best ms<strong id="bestMs">--</strong></span>
+      <span>Best Trap<strong id="bestTrap">0</strong></span>
+    </div>
+
+    <!-- MENU -->
+    <div id="menuView">
+      <div class="daily-badge" id="dailyBadge">Daily Target: Beat 25 in Aim Rush</div>
+      <div class="mode-grid">
+        <button class="btn-primary" onclick="startAimRush()">⚡ Aim Rush (25s)</button>
+        <button class="btn-secondary" onclick="startReactionTest()">⏱️ Reaction Test (ms)</button>
+        <button class="btn-danger" onclick="startTrapFlash()">🔥 Trap Flash (Green Only)</button>
+      </div>
+      <button class="btn-secondary" style="font-size:0.82rem; padding:9px;" onclick="toggleSound()">
+        Sound: <span id="soundState">ON</span>
+      </button>
+    </div>
+
+    <!-- HUD -->
+    <div id="hudView" class="hidden">
+      <div class="hud">
+        <span>Score: <strong id="hudScore">0</strong></span>
+        <span>Combo: <strong id="hudCombo">x1</strong></span>
+        <span>Time: <strong id="hudTime">25.0s</strong></span>
+      </div>
+    </div>
+
+    <!-- GAME ARENA -->
+    <div id="arena"></div>
+
+    <!-- RESULT -->
+    <div id="resultView" class="hidden">
+      <div class="result-box">
+        <div id="resultTitle" style="color:#9ca3af; font-size:0.9rem;">Round Over</div>
+        <div class="result-score" id="resultScore">0</div>
+        <div id="resultSub" style="font-size:0.85rem; color:#d1d5db;"></div>
+      </div>
+      <div class="mode-grid">
+        <button class="btn-ad hidden" id="reviveBtn" onclick="watchRewardedAd()">📺 Watch Ad (+5s Continue)</button>
+        <button class="btn-primary" onclick="replayLastMode()">Play Again</button>
+        <button class="btn-secondary" onclick="shareScore()">📋 Copy Challenge Link</button>
+        <button class="btn-secondary" onclick="goMenu()">Back to Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIMULATED AD OVERLAY -->
+  <div id="adOverlay" class="ad-overlay hidden">
+    <h2 style="color:#fbbf24; margin-bottom:10px;">Ad Playing...</h2>
+    <p style="color:#9ca3af; margin-bottom:16px;">(Real AdMob / CrazyGames SDK plugs in here)</p>
+    <div id="adTimer" style="font-size:2rem; color:#fff; font-weight:bold;">2</div>
+  </div>
+
+  <script>
+    let soundOn = true;
+    let audioCtx = null;
+    let score = 0, combo = 1, timeLeft = 25, timerId = null, currentMode = '';
+    let hasRevived = false, lastShareText = '';
+    let rxState = 'idle', rxStart = 0, rxTimeout = null;
+
+    const arena = document.getElementById('arena');
+    const menuView = document.getElementById('menuView');
+    const hudView = document.getElementById('hudView');
+    const resultView = document.getElementById('resultView');
+
+    function playBeep(freq = 520, dur = 0.06, type = 'sine') {
+      if (!soundOn) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('soundState').textContent = soundOn ? 'ON' : 'OFF';
+    }
+
+    function loadStats() {
+      document.getElementById('bestAim').textContent = localStorage.getItem('nra_aim') || '0';
+      document.getElementById('bestMs').textContent = localStorage.getItem('nra_ms') ? localStorage.getItem('nra_ms') + 'ms' : '--';
+      document.getElementById('bestTrap').textContent = localStorage.getItem('nra_trap') || '0';
+    }
+
+    function goMenu() {
+      clearInterval(timerId);
+      clearTimeout(rxTimeout);
+      arena.style.display = 'none';
+      arena.innerHTML = '';
+      hudView.classList.add('hidden');
+      resultView.classList.add('hidden');
+      menuView.classList.remove('hidden');
+      loadStats();
+    }
+
+    function resetArena(mode, seconds) {
+      currentMode = mode;
+      score = 0; combo = 1; timeLeft = seconds; hasRevived = false;
+      menuView.classList.add('hidden');
+      resultView.classList.add('hidden');
+      hudView.classList.remove('hidden');
+      arena.style.display = 'block';
+      arena.innerHTML = '';
+      updateHud();
+    }
+
+    function updateHud() {
+      document.getElementById('hudScore').textContent = score;
+      document.getElementById('hudCombo').textContent = 'x' + combo;
+      document.getElementById('hudTime').textContent = timeLeft.toFixed(1) + 's';
+    }
+
+    function startTimer() {
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        timeLeft -= 0.1;
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          endGame();
+        }
+        updateHud();
+      }, 100);
+    }
+
+    function spawnTarget(isTrap = false) {
+      const el = document.createElement('div');
+      el.className = 'target ' + (isTrap ? 'trap' : 'good');
+      const x = 40 + Math.random() * (arena.clientWidth - 80);
+      const y = 40 + Math.random() * (arena.clientHeight - 80);
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      el.textContent = isTrap ? 'X' : '●';
+
+      el.onpointerdown = (e) => {
+        e.stopPropagation();
+        if (isTrap) {
+          playBeep(160, 0.18, 'sawtooth');
+          timeLeft = Math.max(0, timeLeft - 2);
+          combo = 1;
+          el.remove();
+          updateHud();
+        } else {
+          playBeep(500 + combo * 40, 0.06, 'sine');
+          score += 1 * combo;
+          combo = Math.min(5, combo + 1);
+          el.remove();
+          if (currentMode === 'aim') spawnTarget(false);
+          if (currentMode === 'trap') {
+            spawnTarget(false);
+            if (Math.random() < 0.45) spawnTrapTemp();
+          }
+          updateHud();
+        }
+      };
+      arena.appendChild(el);
+      return el;
+    }
+
+    function spawnTrapTemp() {
+      const trap = spawnTarget(true);
+      setTimeout(() => { if (trap.parentNode) trap.remove(); }, 1400);
+    }
+
+    function startAimRush() {
+      resetArena('aim', 25);
+      arena.onpointerdown = () => { combo = 1; playBeep(180, 0.05, 'triangle'); updateHud(); };
+      spawnTarget(false);
+      spawnTarget(false);
+      spawnTarget(false);
+      startTimer();
+    }
+
+    function startTrapFlash() {
+      resetArena('trap', 25);
+      arena.onpointerdown = () => { combo = 1; updateHud(); };
+      spawnTarget(false);
+      spawnTarget(false);
+      spawnTrapTemp();
+      startTimer();
+    }
+
+    function startReactionTest() {
+      currentMode = 'reaction';
+      menuView.classList.add('hidden');
+      resultView.classList.add('hidden');
+      hudView.classList.add('hidden');
+      arena.style.display = 'block';
+      arena.onpointerdown = null;
+
+      arena.innerHTML = `<div class="reaction-box" id="rxBox" style="background:#7f1d1d;">WAIT FOR GREEN...</div>`;
+      const rxBox = document.getElementById('rxBox');
+      rxState = 'waiting';
+
+      rxTimeout = setTimeout(() => {
+        rxState = 'go';
+        rxStart = performance.now();
+        rxBox.style.background = '#10b981';
+        rxBox.style.color = '#052e16';
+        rxBox.textContent = 'TAP NOW!';
+        playBeep(880, 0.08, 'sine');
+      }, 1500 + Math.random() * 2500);
+
+      rxBox.onpointerdown = () => {
+        if (rxState === 'waiting') {
+          clearTimeout(rxTimeout);
+          rxBox.style.background = '#1f2937';
+          rxBox.textContent = 'Too early! Tap to retry';
+          rxState = 'done';
+          setTimeout(startReactionTest, 900);
+        } else if (rxState === 'go') {
+          const ms = Math.round(performance.now() - rxStart);
+          playBeep(660, 0.08);
+          const best = Number(localStorage.getItem('nra_ms') || 9999);
+          if (ms < best) localStorage.setItem('nra_ms', ms);
+          showReactionResult(ms);
+        }
+      };
+    }
+
+    function showReactionResult(ms) {
+      arena.style.display = 'none';
+      resultView.classList.remove('hidden');
+      document.getElementById('reviveBtn').classList.add('hidden');
+      const rank = ms < 200 ? 'GODLIKE ⚡' : ms < 260 ? 'PRO GAMER 🔥' : ms < 340 ? 'AVERAGE 👍' : 'WARMING UP 🐢';
+      document.getElementById('resultTitle').textContent = 'Reaction Time';
+      document.getElementById('resultScore').textContent = ms + ' ms';
+      document.getElementById('resultSub').textContent = 'Rank: ' + rank;
+      lastShareText = `My reaction time on Neon Reflex Arena is ${ms}ms (${rank})! Can you beat me?`;
+      loadStats();
+    }
+
+    function endGame() {
+      clearInterval(timerId);
+      arena.style.display = 'none';
+      hudView.classList.add('hidden');
+      resultView.classList.remove('hidden');
+
+      if (currentMode === 'aim') {
+        const best = Number(localStorage.getItem('nra_aim') || 0);
+        if (score > best) localStorage.setItem('nra_aim', score);
+      } else if (currentMode === 'trap') {
+        const best = Number(localStorage.getItem('nra_trap') || 0);
+        if (score > best) localStorage.setItem('nra_trap', score);
+      }
+
+      document.getElementById('resultTitle').textContent = currentMode === 'aim' ? 'Aim Rush Score' : 'Trap Flash Score';
+      document.getElementById('resultScore').textContent = score;
+      document.getElementById('resultSub').textContent = score >= 25 ? '🔥 Daily Target Beaten!' : 'Keep pushing to beat 25!';
+      document.getElementById('reviveBtn').classList.toggle('hidden', hasRevived);
+      lastShareText = `I scored ${score} in Neon Reflex Arena (${currentMode.toUpperCase()})! Try to beat me!`;
+      loadStats();
+    }
+
+    function replayLastMode() {
+      if (currentMode === 'aim') startAimRush();
+      else if (currentMode === 'trap') startTrapFlash();
+      else startReactionTest();
+    }
+
+    function shareScore() {
+      navigator.clipboard.writeText(lastShareText).then(() => {
+        alert('Challenge copied! WhatsApp/Insta pe paste karke doston ko bhej de.');
+      });
+    }
+
+    // ==========================================
+    // AD HOOK: Replace simulated timer with
+    // CrazyGames SDK / Poki SDK / AdMob Rewarded
+    // ==========================================
+    function watchRewardedAd() {
+      const overlay = document.getElementById('adOverlay');
+      const timerEl = document.getElementById('adTimer');
+      overlay.classList.remove('hidden');
+      let t = 2;
+      timerEl.textContent = t;
+      const iv = setInterval(() => {
+        t--;
+        timerEl.textContent = t;
+        if (t <= 0) {
+          clearInterval(iv);
+          overlay.classList.add('hidden');
+          hasRevived = true;
+          timeLeft = 5;
+          resultView.classList.add('hidden');
+          hudView.classList.remove('hidden');
+          arena.style.display = 'block';
+          updateHud();
+          startTimer();
+        }
+      }, 1000);
+    }
+
+    loadStats();
+  </script>
+</body>
+</html>
