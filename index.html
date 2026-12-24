@@ -427,8 +427,10 @@
     }
 
     function shareScore() {
-      navigator.clipboard.writeText(lastShareText).then(() => {
-        alert('Challenge copied! WhatsApp/Insta pe paste karke doston ko bhej de.');
+      const gameUrl = 'https://shashank-shekhar458.github.io/neon-reflex-arena/';
+      const finalMsg = `${lastShareText}\nPlay here: ${gameUrl}`;
+      navigator.clipboard.writeText(finalMsg).then(() => {
+        alert('Challenge + link copied! WhatsApp/Insta pe paste kar de.');
       });
     }
 
